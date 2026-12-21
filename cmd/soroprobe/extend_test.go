@@ -78,6 +78,28 @@ func TestInspectPricesTheExtensionOfEachEntry(t *testing.T) {
 	assert.Contains(t, text, "6128 stroops")
 }
 
+func TestInspectExtendLedgersWithoutRentPayerIsRejected(t *testing.T) {
+	server := inspectStub(t)
+
+	t.Chdir(t.TempDir())
+
+	cmd, _ := newRootCmd()
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{
+		"inspect",
+		"--rpc-url", server.URL,
+		"--source-account", stellartest.SourceAccount,
+		"--extend-ledgers", "1000",
+		stellartest.SACContract,
+	})
+
+	err := cmd.Execute()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "--extend-ledgers requires --rent-payer")
+}
+
 func TestInspectWithoutTheFlagPricesNothing(t *testing.T) {
 	server := inspectStub(t)
 

@@ -107,3 +107,39 @@ func TestListenAndServeCancelledContextReturnsPromptly(t *testing.T) {
 		t.Fatal("server did not honor the canceled context")
 	}
 }
+
+func TestListenAndServeEdgeCasesTable(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		opts    Options
+		wantErr string
+	}{
+		{
+			name:    "invalid listen address",
+			opts:    Options{Addr: "not-an-address"},
+			wantErr: "address",
+		},
+		{
+			name:    "mismatched tls configuration cert without key",
+			opts:    Options{Addr: "127.0.0.1:0", TLSCert: "cert.pem"},
+			wantErr: "TLS certificate and key must be configured together",
+		},
+		{
+			name:    "mismatched tls configuration key without cert",
+			opts:    Options{Addr: "127.0.0.1:0", TLSKey: "key.pem"},
+			wantErr: "TLS certificate and key must be configured together",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			server := New(tt.opts)
+			err := server.ListenAndServe(context.Background())
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tt.wantErr)
+		})
+	}
+}
