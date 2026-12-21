@@ -9,7 +9,7 @@ import (
 func TestBalanceResultMarshalsAndUnmarshals(t *testing.T) {
 	params := struct {
 		Name string
-	}\{}
+	}{}
 	_, _ = json.Marshal(params)
 
 	original := BalanceResult{
