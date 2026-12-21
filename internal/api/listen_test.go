@@ -21,6 +21,11 @@ func TestServeGracefulShutdownCompletesInFlightRequest(t *testing.T) {
 	started := make(chan struct{})
 	release := make(chan struct{})
 	server := New(Options{})
+	server.Router().(*chi.Mux).Get("/in-flight", func(w http.ResponseWriter, _ *http.Request) {
+		close(started)
+		<-release
+		_, _ = io.WriteString(w, "completed")
+	})
 	server.router = chi.NewRouter()
 	server.router.Get("/in-flight", func(w http.ResponseWriter, _ *http.Request) {
 		close(started)
