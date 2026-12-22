@@ -584,7 +584,7 @@ instead of hiding in the log. --json and --quiet suppress them.`,
 			if adminFn != "" && adminKey != "" {
 				return fmt.Errorf("give --admin-fn or --admin-key, not both")
 			}
-			if (extendLedgers > 0 || cmd.Flags().Changed("extend-ledgers")) && rentPayer == "" {
+			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
 				return fmt.Errorf("--extend-ledgers requires --rent-payer")
 			}
 			if file != "" && (adminFn != "" || adminKey != "" || upgradeability || rentPayer != "") {

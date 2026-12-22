@@ -3,10 +3,8 @@ package probe_test
 import (
 	"encoding/json"
 	"testing"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
 	"github.com/soroworks/soroprobe/internal/probe"
 	"context"
 	"github.com/stellar/go-stellar-sdk/xdr"
@@ -85,19 +83,24 @@ func BenchmarkFormatUnits(b *testing.B) {
 	runtime.KeepAlive(got)
 }
 func TestBalanceResultJSONRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	original := probe.BalanceResult{
-		Account: "GABC123456789",
-		Balance: "100.5",
+	original := BalanceResult{
+		AccountID:    "GABC123",
+		BalanceStroops: 1000000,
+		Available:    true,
 	}
 
-	raw, err := json.Marshal(original)
-	require.NoError(t, err)
+	data, err := json.Marshal(original)
+	if err != nil {
+		t.Fatalf("failed to marshal BalanceResult: %v", err)
+	}
 
-	var decoded probe.BalanceResult
-	err = json.Unmarshal(raw, &decoded)
-	require.NoError(t, err)
+	var decoded BalanceResult
+	if err := json.Unmarshal(data, &decoded);
+		err != nil {
+		t.Fatalf("failed to unmarshal BalanceResult: %v", err)
+	}
 
-	assert.Equal(t, original, decoded)
+	if decoded != original {
+		t.Fatalf("round-trip failed: got %+v, want %+v", decoded, original)
+	}
 }
