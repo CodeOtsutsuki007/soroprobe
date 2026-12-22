@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
 	"github.com/soroworks/soroprobe/internal/probe"
 	"context"
 	"github.com/stellar/go-stellar-sdk/xdr"
@@ -87,15 +88,16 @@ func TestBalanceResultJSONRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	original := probe.BalanceResult{
-		Account: "GABC123",
-		Balance: "100.50",
+		Account: "GABC123456789",
+		Balance: "100.5",
 	}
 
-	data, err := json.Marshal(original)
+	raw, err := json.Marshal(original)
 	require.NoError(t, err)
 
 	var decoded probe.BalanceResult
-	require.NoError(t, json.Unmarshal(data, &decoded))
+	err = json.Unmarshal(raw, &decoded)
+	require.NoError(t, err)
 
 	assert.Equal(t, original, decoded)
 }
