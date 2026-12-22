@@ -182,6 +182,10 @@ building one. It must hold a single InvokeHostFunction operation.
 			}
 			defer cleanup()
 
+			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
+				return fmt.Errorf("--extend-ledgers requires --rent-payer")
+			}
+
 			var decimalsPtr *int
 			if cmd.Flags().Changed("decimals") {
 				if decimals < 0 {
@@ -190,7 +194,7 @@ building one. It must hold a single InvokeHostFunction operation.
 				decimalsPtr = &decimals
 			}
 
-			if cmd.Flags().Changed("extend-ledgers") && !cmd.Flags().Changed("rent-payer") {
+			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
 				return fmt.Errorf("--extend-ledgers requires --rent-payer")
 			}
 
