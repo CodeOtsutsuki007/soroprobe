@@ -2,7 +2,6 @@ package main
 
 import (
 	"testing"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
@@ -125,9 +124,11 @@ func TestInspectWithoutTheFlagPricesNothing(t *testing.T) {
 	require.NoError(t, cmd.Execute())
 	assert.NotContains(t, out.String(), "cost to extend")
 }
+
 func TestExtendRejectWithoutRentPayer(t *testing.T) {
 	t.Parallel()
 	err := runWith(t, "extend", "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", "--extend-ledgers", "100")
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "--extend-ledgers requires --rent-payer")
 }
+

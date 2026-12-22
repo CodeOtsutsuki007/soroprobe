@@ -3,10 +3,8 @@ package probe
 import (
 	"encoding/json"
 	"testing"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
 	"reflect"
 )
 
@@ -51,25 +49,20 @@ func TestBalanceResultMarshalsAndUnmarshals(t *testing.T) {
 	}
 }
 func TestBalanceResultJSONRoundTrip(t *testing.T) {
-	// #nosec G101 -- test token address, not a credential
 	original := BalanceResult{
-		Token:    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+		Token:    "CDLZ",
 		Symbol:   "TEST",
 		Decimals: 7,
 		Balances: []HolderBalance{
-			{
-				Address: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
-				Raw:     "10000000",
-				Balance: "1",
-			},
+			{Address: "GABC", Raw: "1000000", Balance: "0.1"},
 		},
 	}
 
 	data, err := json.Marshal(original)
 	require.NoError(t, err)
 
-	var decoded BalanceResult
-	require.NoError(t, json.Unmarshal(data, &decoded))
+	var restored BalanceResult
+	require.NoError(t, json.Unmarshal(data, &restored))
 
-	assert.Equal(t, original, decoded)
+	assert.Equal(t, original, restored)
 }
