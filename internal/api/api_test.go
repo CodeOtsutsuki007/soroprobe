@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"testing"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -14,18 +15,46 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"testing"
 	"time"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
 	"github.com/soroworks/soroprobe/internal/abi"
 	"github.com/soroworks/soroprobe/internal/api"
 	"github.com/soroworks/soroprobe/internal/probe"
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
 )
 
+
+
+
+
+
+func TestListenAndServeEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		addr    string
+		wantErr bool
+	}{
+		{"Empty address", "", true},
+		{"Invalid port", "127.0.0.1:999999", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			err := api.New(api.Options{Addr: tt.addr}).ListenAndServe(ctx)
+			if tt.wantErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
 func newServer(t *testing.T, fake *stellartest.Fake) http.Handler {
 	t.Helper()
 	return newCachedServer(t, fake, 0)
