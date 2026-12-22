@@ -14,6 +14,12 @@ import (
 )
 
 
+
+func TestExtendLedgersWithoutRentPayerIsRejected(t *testing.T) {
+	_, err := runWithFake(t, stellartest.NewFake(t), "simulate", stellartest.SACContract, "decimals", "--extend-ledgers", "100")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "--extend-ledgers requires --rent-payer")
+}
 // inspectStub serves the recorded ledger entries and the recorded extension
 // simulation, so the CLI can be driven end to end without a network.
 func inspectStub(t *testing.T) *httptest.Server {
@@ -120,8 +126,4 @@ func TestInspectWithoutTheFlagPricesNothing(t *testing.T) {
 	require.NoError(t, cmd.Execute())
 	assert.NotContains(t, out.String(), "cost to extend")
 }
-func TestExtendLedgersWithoutRentPayerIsRejected(t *testing.T) {
-	_, err := runWithFake(t, stellartest.NewFake(t), "simulate", stellartest.SACContract, "decimals", "--extend-ledgers", "100")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "--extend-ledgers requires --rent-payer")
-}
+

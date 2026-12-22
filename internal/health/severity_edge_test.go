@@ -8,6 +8,9 @@ import (
 	"github.com/soroworks/soroprobe/internal/health"
 )
 
+// removed duplicate or invalid status edge cases to resolve redeclaration and type errors
+
+
 func TestSeverityEdgeCases(t *testing.T) {
 	t.Parallel()
 
