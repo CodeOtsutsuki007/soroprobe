@@ -182,16 +182,16 @@ building one. It must hold a single InvokeHostFunction operation.
 			}
 			defer cleanup()
 
-			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
-				return fmt.Errorf("--extend-ledgers requires --rent-payer")
-			}
-
 			var decimalsPtr *int
 			if cmd.Flags().Changed("decimals") {
 				if decimals < 0 {
 					return fmt.Errorf("--decimals must be non-negative")
 				}
 				decimalsPtr = &decimals
+			}
+
+			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
+				return fmt.Errorf("--extend-ledgers requires --rent-payer")
 			}
 
 			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
@@ -591,9 +591,6 @@ instead of hiding in the log. --json and --quiet suppress them.`,
 			}
 			if adminFn != "" && adminKey != "" {
 				return fmt.Errorf("give --admin-fn or --admin-key, not both")
-			}
-			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
-				return fmt.Errorf("--extend-ledgers requires --rent-payer")
 			}
 			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
 				return fmt.Errorf("--extend-ledgers requires --rent-payer")
