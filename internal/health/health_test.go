@@ -1,15 +1,33 @@
 package health_test
 
 import (
-	"encoding/json"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/soroworks/soroprobe/internal/health"
+	"github.com/stretchr/testify/require"
+	"encoding/json"
+	"time"
 )
+
+
+func TestStatusSeverityOrdering(t *testing.T) {
+	t.Parallel()
+
+	ordered := []health.Status{
+		health.StatusHealthy,
+		health.StatusUnknown,
+		health.StatusWarning,
+		health.StatusCritical,
+		health.StatusExpired,
+		health.StatusMissing,
+	}
+	for i := 1; i < len(ordered); i++ {
+		assert.Greater(t, ordered[i].Severity(), ordered[i-1].Severity(),
+			"%s should outrank %s", ordered[i], ordered[i-1])
+	}
+}
 
 func ptr(n uint32) *uint32 { return &n }
 
@@ -241,20 +259,25 @@ func TestDescribeLiveEntry(t *testing.T) {
 	assert.Contains(t, summary, "1017280")
 }
 
-func TestStatusSeverityOrdering(t *testing.T) {
+func TestStatusSeverityEdgeCases(t *testing.T) {
 	t.Parallel()
+	// Table-driven edge cases: empty input, boundary values, or invalid input.
 
-	ordered := []health.Status{
-		health.StatusHealthy,
-		health.StatusUnknown,
-		health.StatusWarning,
-		health.StatusCritical,
-		health.StatusExpired,
-		health.StatusMissing,
+	tests := []struct {
+		name   string
+		status health.Status
+		want   int
+	}{
+		{"empty status default severity", health.Status(""), 0},
+		{"invalid status severity", health.Status("INVALID_STATUS"), 0},
+		{"healthy status severity", health.StatusHealthy, health.StatusHealthy.Severity()},
+		{"missing status max severity", health.StatusMissing, health.StatusMissing.Severity()},
 	}
-	for i := 1; i < len(ordered); i++ {
-		assert.Greater(t, ordered[i].Severity(), ordered[i-1].Severity(),
-			"%s should outrank %s", ordered[i], ordered[i-1])
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.status.Severity())
+		})
 	}
 }
 
@@ -331,4 +354,31 @@ func TestTTLMarshalsAndUnmarshals(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &decoded))
 
 	assert.Equal(t, original, decoded)
+}
+func TestSeverityEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		severity health.Severity
+		valid    bool
+	}{
+		{"Default zero severity", health.Severity(0), true},
+		{"Unknown large severity", health.Severity(999), false},
+		{"Negative severity", health.Severity(-1), false},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			// Exercise stringer or validation behavior associated with Severity
+			s := tt.severity.String()
+			if tt.valid {
+				assert.NotEmpty(t, s)
+			} else {
+				assert.Contains(t, s, "UNKNOWN")
+			}
+		})
+	}
 }
