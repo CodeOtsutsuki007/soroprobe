@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
 	"github.com/soroworks/soroprobe/internal/health"
 	"github.com/stretchr/testify/require"
 	"encoding/json"
@@ -360,24 +359,25 @@ func TestSeverityEdgeCases(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		severity health.Severity
-		valid    bool
+		input   string
+		want    health.Severity
+		wantErr bool
 	}{
-		{"Default zero severity", health.Severity(0), true},
-		{"Unknown large severity", health.Severity(999), false},
-		{"Negative severity", health.Severity(-1), false},
+		{"empty input", "", health.Severity(0), true},
+		{"invalid input", "unknown", health.Severity(0), true},
 	}
 
 	for _, tt := range tests {
+		// capture range variable
 		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			// Exercise stringer or validation behavior associated with Severity
-			s := tt.severity.String()
-			if tt.valid {
-				assert.NotEmpty(t, s)
+			var s health.Severity
+			err := s.UnmarshalText([]byte(tt.input))
+			if tt.wantErr {
+				assert.Error(t, err)
 			} else {
-				assert.Contains(t, s, "UNKNOWN")
+				assert.NoError(t, err)
+				assert.Equal(t, tt.want, s)
 			}
 		})
 	}

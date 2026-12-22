@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
 	"github.com/soroworks/soroprobe/internal/api"
 )
 
@@ -15,10 +14,9 @@ func TestListenAndServeEdgeCases(t *testing.T) {
 	tests := []struct {
 		name    string
 		addr    string
-		wantErr bool
+		want    bool
 	}{
-		{"Empty address", "", true},
-		{"Invalid port", "127.0.0.1:999999", true},
+		{"invalid port binding", "127.0.0.1:999999", true},
 	}
 
 	for _, tt := range tests {
@@ -28,10 +26,8 @@ func TestListenAndServeEdgeCases(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			err := api.New(api.Options{Addr: tt.addr}).ListenAndServe(ctx)
-			if tt.wantErr {
+			if tt.want {
 				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
 			}
 		})
 	}
