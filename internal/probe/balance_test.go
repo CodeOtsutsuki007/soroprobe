@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
 	"github.com/soroworks/soroprobe/internal/probe"
 	"context"
 	"github.com/stellar/go-stellar-sdk/xdr"
@@ -86,18 +87,18 @@ func BenchmarkFormatUnits(b *testing.B) {
 func TestBalanceResultJSONRoundTrip(t *testing.T) {
 	t.Parallel()
 
-	orig := probe.BalanceResult{
-		Balance: 12345,
-		Spendable: 10000,
-		Reserve: 2345,
+	original := probe.BalanceResult{
+		Balance:  1000500,
+		Reserved: 500000,
+		Spendable: 500500,
 	}
 
-	raw, err := json.Marshal(orig)
+	data, err := json.Marshal(original)
 	require.NoError(t, err)
 
 	var decoded probe.BalanceResult
-	err = json.Unmarshal(raw, &decoded)
+	err = json.Unmarshal(data, &decoded)
 	require.NoError(t, err)
 
-	assert.Equal(t, orig, decoded)
+	assert.Equal(t, original, decoded)
 }
