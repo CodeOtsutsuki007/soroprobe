@@ -624,6 +624,12 @@ instead of hiding in the log. --json and --quiet suppress them.`,
 			if adminFn != "" && adminKey != "" {
 				return fmt.Errorf("give --admin-fn or --admin-key, not both")
 			}
+			if extendLedgers > 0 && rentPayer == "" {
+				return fmt.Errorf("--extend-ledgers requires --rent-payer")
+			}
+			if rentPayer == "" && cmd.Flags().Changed("extend-ledgers") {
+				return fmt.Errorf("--extend-ledgers requires --rent-payer")
+			}
 			if file != "" && (adminFn != "" || adminKey != "" || upgradeability || rentPayer != "") {
 				return fmt.Errorf("--admin-fn, --admin-key, --upgradeability and --rent-payer apply to a single contract, not --file")
 			}
