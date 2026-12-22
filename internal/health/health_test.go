@@ -11,6 +11,24 @@ import (
 	"github.com/soroworks/soroprobe/internal/health"
 )
 
+
+
+func TestStatusSeverityOrdering(t *testing.T) {
+	t.Parallel()
+
+	ordered := []health.Status{
+		health.StatusHealthy,
+		health.StatusUnknown,
+		health.StatusWarning,
+		health.StatusCritical,
+		health.StatusExpired,
+		health.StatusMissing,
+	}
+	for i := 1; i < len(ordered); i++ {
+		assert.Greater(t, ordered[i].Severity(), ordered[i-1].Severity(),
+			"%s should outrank %s", ordered[i], ordered[i-1])
+	}
+}
 func ptr(n uint32) *uint32 { return &n }
 
 func TestEvaluateThresholds(t *testing.T) {
@@ -241,20 +259,25 @@ func TestDescribeLiveEntry(t *testing.T) {
 	assert.Contains(t, summary, "1017280")
 }
 
-func TestStatusSeverityOrdering(t *testing.T) {
+func TestStatusSeverityEdgeCases(t *testing.T) {
 	t.Parallel()
+	// Table-driven edge cases: empty input, boundary values, or invalid input.
 
-	ordered := []health.Status{
-		health.StatusHealthy,
-		health.StatusUnknown,
-		health.StatusWarning,
-		health.StatusCritical,
-		health.StatusExpired,
-		health.StatusMissing,
+	tests := []struct {
+		name   string
+		status health.Status
+		want   int
+	}{
+		{"empty status default severity", health.Status(""), 0},
+		{"invalid status severity", health.Status("INVALID_STATUS"), 0},
+		{"healthy status severity", health.StatusHealthy, health.StatusHealthy.Severity()},
+		{"missing status max severity", health.StatusMissing, health.StatusMissing.Severity()},
 	}
-	for i := 1; i < len(ordered); i++ {
-		assert.Greater(t, ordered[i].Severity(), ordered[i-1].Severity(),
-			"%s should outrank %s", ordered[i], ordered[i-1])
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.status.Severity())
+		})
 	}
 }
 
