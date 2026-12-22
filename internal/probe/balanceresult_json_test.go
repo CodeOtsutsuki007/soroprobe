@@ -51,6 +51,7 @@ func TestBalanceResultMarshalsAndUnmarshals(t *testing.T) {
 	}
 }
 func TestBalanceResultJSONRoundTrip(t *testing.T) {
+	// #nosec G101 -- test token address, not a credential
 	original := BalanceResult{
 		Token:    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
 		Symbol:   "TEST",

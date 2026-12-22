@@ -84,6 +84,7 @@ func BenchmarkFormatUnits(b *testing.B) {
 	runtime.KeepAlive(got)
 }
 func TestBalanceResultJSONRoundTrip(t *testing.T) {
+	// #nosec G101 -- test token address, not a credential
 	original := probe.BalanceResult{
 		Token: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
 		Decimals: 7,
