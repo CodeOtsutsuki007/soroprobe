@@ -13,14 +13,14 @@ func TestSeverityEdgeCases(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		input  health.HealthStatus
+		input  health.Status
 		wantOk bool
 	}{
 		{"Healthy", health.StatusHealthy, true},
 		{"Warning", health.StatusWarning, true},
 		{"Critical", health.StatusCritical, true},
-		{"Empty input", health.HealthStatus(""), false},
-		{"Invalid input", health.HealthStatus("unknown"), false},
+		{"Empty input", health.Status(""), false},
+		{"Invalid input", health.Status("unknown"), false},
 	}
 
 	for _, tt := range tests {
