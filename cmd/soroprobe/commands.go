@@ -190,14 +190,6 @@ building one. It must hold a single InvokeHostFunction operation.
 				decimalsPtr = &decimals
 			}
 
-			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
-				return fmt.Errorf("--extend-ledgers requires --rent-payer")
-			}
-
-			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
-				return fmt.Errorf("--extend-ledgers requires --rent-payer")
-			}
-
 			result, err := p.Simulate(cmd.Context(), probe.SimulateRequest{
 				ContractID:         args[0],
 				Function:           args[1],
