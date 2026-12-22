@@ -2,15 +2,15 @@ package probe_test
 
 import (
 	"encoding/json"
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.com/soroworks/soroprobe/internal/probe"
 	"context"
 	"github.com/stellar/go-stellar-sdk/xdr"
 	"math/big"
 	"runtime"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"github.com/soroworks/soroprobe/internal/probe"
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
 )
 
@@ -84,28 +84,20 @@ func BenchmarkFormatUnits(b *testing.B) {
 	runtime.KeepAlive(got)
 }
 func TestBalanceResultJSONRoundTrip(t *testing.T) {
-	// #nosec G101 -- test token address, not a credential
-	original := probe.BalanceResult{
-		Token: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-		Decimals: 7,
-		Symbol: "USDC",
-		Balances: []probe.HolderBalance{
-			{Address: "GXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", Balance: "100.50", Raw: "1005000000"},
-		},
+	t.Parallel()
+
+	orig := probe.BalanceResult{
+		Balance: 12345,
+		Spendable: 10000,
+		Reserve: 2345,
 	}
 
-	data, err := json.Marshal(original)
-	if err != nil {
-		t.Fatalf("Failed to marshal BalanceResult: %v", err)
-	}
+	raw, err := json.Marshal(orig)
+	require.NoError(t, err)
 
 	var decoded probe.BalanceResult
-	err = json.Unmarshal(data, &decoded)
-	if err != nil {
-		t.Fatalf("Failed to unmarshal BalanceResult: %v", err)
-	}
+	err = json.Unmarshal(raw, &decoded)
+	require.NoError(t, err)
 
-	if !reflect.DeepEqual(original, decoded) {
-		t.Errorf("Round-trip failed: got %v, want %v", decoded, original)
-	}
+	assert.Equal(t, orig, decoded)
 }

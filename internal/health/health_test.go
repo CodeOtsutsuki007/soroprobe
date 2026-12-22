@@ -1,16 +1,14 @@
 package health_test
 
 import (
-	"encoding/json"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
 	"github.com/soroworks/soroprobe/internal/health"
+	"encoding/json"
+	"time"
 )
-
 
 
 func TestStatusSeverityOrdering(t *testing.T) {
@@ -29,6 +27,7 @@ func TestStatusSeverityOrdering(t *testing.T) {
 			"%s should outrank %s", ordered[i], ordered[i-1])
 	}
 }
+
 func ptr(n uint32) *uint32 { return &n }
 
 func TestEvaluateThresholds(t *testing.T) {
@@ -354,4 +353,29 @@ func TestTTLMarshalsAndUnmarshals(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &decoded))
 
 	assert.Equal(t, original, decoded)
+}
+func TestSeverityEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		input   string
+		wantErr bool
+	}{
+		{"", true},
+		{"unknown", true},
+		{"info", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			t.Parallel()
+			var s health.Severity
+			err := s.UnmarshalText([]byte(tt.input))
+			if tt.wantErr {
+				assert.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
 }
