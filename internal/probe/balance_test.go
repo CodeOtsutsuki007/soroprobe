@@ -1,18 +1,18 @@
 package probe_test
 
 import (
+	"encoding/json"
+	"testing"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.com/soroworks/soroprobe/internal/probe"
 	"context"
 	"github.com/stellar/go-stellar-sdk/xdr"
 	"math/big"
 	"runtime"
-	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
-	"github.com/soroworks/soroprobe/internal/probe"
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
 )
+
 
 func i128Val(n int64) xdr.ScVal {
 	p := xdr.Int128Parts{Hi: 0, Lo: xdr.Uint64(uint64(n))} //nolint:gosec // G115: test values are non-negative
@@ -81,4 +81,26 @@ func BenchmarkFormatUnits(b *testing.B) {
 		got = probe.FormatUnits(n, 7)
 	}
 	runtime.KeepAlive(got)
+}
+func TestBalanceResultJSONRoundTrip(t *testing.T) {
+	original := BalanceResult{
+		AccountID:    "GABC123",
+		BalanceStroops: 1000000,
+		Available:    true,
+	}
+
+	data, err := json.Marshal(original)
+	if err != nil {
+		t.Fatalf("failed to marshal BalanceResult: %v", err)
+	}
+
+	var decoded BalanceResult
+	if err := json.Unmarshal(data, &decoded);
+		err != nil {
+		t.Fatalf("failed to unmarshal BalanceResult: %v", err)
+	}
+
+	if decoded != original {
+		t.Fatalf("round-trip failed: got %+v, want %+v", decoded, original)
+	}
 }
