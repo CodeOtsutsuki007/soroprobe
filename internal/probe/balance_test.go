@@ -84,9 +84,13 @@ func BenchmarkFormatUnits(b *testing.B) {
 	runtime.KeepAlive(got)
 }
 func TestBalanceResultJSONRoundTrip(t *testing.T) {
-	original := BalanceResult{
-		Address: "GXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-		Balance: "100.50",
+	original := probe.BalanceResult{
+		Token: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+		Decimals: 7,
+		Symbol: "USDC",
+		Balances: []probe.HolderBalance{
+			{Address: "GXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", Balance: "100.50", Raw: "1005000000"},
+		},
 	}
 
 	data, err := json.Marshal(original)
@@ -94,7 +98,7 @@ func TestBalanceResultJSONRoundTrip(t *testing.T) {
 		t.Fatalf("Failed to marshal BalanceResult: %v", err)
 	}
 
-	var decoded BalanceResult
+	var decoded probe.BalanceResult
 	err = json.Unmarshal(data, &decoded)
 	if err != nil {
 		t.Fatalf("Failed to unmarshal BalanceResult: %v", err)
