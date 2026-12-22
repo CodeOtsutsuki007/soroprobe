@@ -11,10 +11,6 @@ import (
 )
 
 
-
-
-
-
 func TestStatusSeverityOrdering(t *testing.T) {
 	t.Parallel()
 
@@ -31,6 +27,7 @@ func TestStatusSeverityOrdering(t *testing.T) {
 			"%s should outrank %s", ordered[i], ordered[i-1])
 	}
 }
+
 func ptr(n uint32) *uint32 { return &n }
 
 func TestEvaluateThresholds(t *testing.T) {

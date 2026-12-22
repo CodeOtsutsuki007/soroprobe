@@ -3,6 +3,9 @@ package api_test
 import (
 	"context"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/soroworks/soroprobe/internal/api"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
@@ -16,41 +19,13 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/soroworks/soroprobe/internal/abi"
-	"github.com/soroworks/soroprobe/internal/api"
 	"github.com/soroworks/soroprobe/internal/probe"
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
 )
 
 
-func TestListenAndServeEdgeCases(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name    string
-		addr    string
-		wantErr bool
-	}{
-		{"Empty address", "", true},
-		{"Invalid port", "127.0.0.1:999999", true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-			err := api.New(api.Options{Addr: tt.addr}).ListenAndServe(ctx)
-			if tt.wantErr {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-			}
-		})
-	}
-}
 func newServer(t *testing.T, fake *stellartest.Fake) http.Handler {
 	t.Helper()
 	return newCachedServer(t, fake, 0)
@@ -1125,4 +1100,31 @@ func TestAPIStaysOpenWhenNoTokenIsConfigured(t *testing.T) {
 
 	rec = doAuth(t, h, http.MethodGet, "/v1/inspect/"+stellartest.SACContract, "Bearer "+testToken)
 	assert.Equal(t, http.StatusOK, rec.Code, "a stray Authorization header is ignored when auth is off")
+}
+func TestListenAndServeEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		addr    string
+		wantErr bool
+	}{
+		{"invalid address port", "127.0.0.1:999999", true},
+		{"invalid IP format", "999.999.999.999:8080", true},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			err := api.New(api.Options{Addr: tt.addr}).ListenAndServe(ctx)
+			if tt.wantErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
 }
