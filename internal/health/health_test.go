@@ -260,8 +260,8 @@ func TestDescribeLiveEntry(t *testing.T) {
 }
 
 func TestStatusSeverityEdgeCases(t *testing.T) {
-	// Table-driven edge cases: empty input, boundary values, or invalid input.
 	t.Parallel()
+	// Table-driven edge cases: empty input, boundary values, or invalid input.
 
 	tests := []struct {
 		name   string
