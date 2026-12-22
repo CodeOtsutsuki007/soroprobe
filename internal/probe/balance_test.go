@@ -2,8 +2,8 @@ package probe_test
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/soroworks/soroprobe/internal/probe"
@@ -84,19 +84,23 @@ func BenchmarkFormatUnits(b *testing.B) {
 	runtime.KeepAlive(got)
 }
 func TestBalanceResultJSONRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	original := probe.BalanceResult{
-		Balance: 123456,
-		Asset:   "native",
+	original := BalanceResult{
+		Balance: "100.50",
+		Asset:   "XLM",
 	}
 
 	data, err := json.Marshal(original)
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatalf("failed to marshal BalanceResult: %v", err)
+	}
 
-	var decoded probe.BalanceResult
-	err = json.Unmarshal(data, &decoded)
-	require.NoError(t, err)
+	var unmarshalled BalanceResult
+	err = json.Unmarshal(data, &unmarshalled)
+	if err != nil {
+		t.Fatalf("failed to unmarshal BalanceResult: %v", err)
+	}
 
-	assert.Equal(t, original, decoded)
+	if !reflect.DeepEqual(original, unmarshalled) {
+		t.Errorf("round-trip failed: got %v, want %v", unmarshalled, original)
+	}
 }
