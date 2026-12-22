@@ -190,7 +190,7 @@ building one. It must hold a single InvokeHostFunction operation.
 				decimalsPtr = &decimals
 			}
 
-			if (cmd.Flags().Changed("extend-ledgers") || cmd.Flags().Changed("estimate-extend")) && !cmd.Flags().Changed("rent-payer") {
+			if cmd.Flags().Changed("extend-ledgers") && !cmd.Flags().Changed("rent-payer") {
 				return fmt.Errorf("--extend-ledgers requires --rent-payer")
 			}
 

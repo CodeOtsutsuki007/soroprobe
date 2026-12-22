@@ -2,9 +2,14 @@ package probe
 
 import (
 	"encoding/json"
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"reflect"
 )
+
 
 func TestBalanceResultMarshalsAndUnmarshals(t *testing.T) {
 	params := struct {
@@ -44,4 +49,26 @@ func TestBalanceResultMarshalsAndUnmarshals(t *testing.T) {
 	if !reflect.DeepEqual(decoded, original) {
 		t.Fatalf("round trip mismatch:\noriginal: %#v\ndecoded:  %#v", original, decoded)
 	}
+}
+func TestBalanceResultJSONRoundTrip(t *testing.T) {
+	original := BalanceResult{
+		Token:    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+		Symbol:   "TEST",
+		Decimals: 7,
+		Balances: []HolderBalance{
+			{
+				Address: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+				Raw:     "10000000",
+				Balance: "1",
+			},
+		},
+	}
+
+	data, err := json.Marshal(original)
+	require.NoError(t, err)
+
+	var decoded BalanceResult
+	require.NoError(t, json.Unmarshal(data, &decoded))
+
+	assert.Equal(t, original, decoded)
 }
