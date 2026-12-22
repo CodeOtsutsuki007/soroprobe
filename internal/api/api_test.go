@@ -1,8 +1,8 @@
 package api_test
 
 import (
-	"testing"
 	"context"
+	"testing"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
@@ -23,13 +23,6 @@ import (
 	"github.com/soroworks/soroprobe/internal/probe"
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
 )
-
-
-
-
-
-
-
 
 func TestListenAndServeEdgeCases(t *testing.T) {
 	t.Parallel()

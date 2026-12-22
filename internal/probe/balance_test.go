@@ -3,6 +3,7 @@ package probe_test
 import (
 	"encoding/json"
 	"testing"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/soroworks/soroprobe/internal/probe"
@@ -83,19 +84,19 @@ func BenchmarkFormatUnits(b *testing.B) {
 	runtime.KeepAlive(got)
 }
 func TestBalanceResultJSONRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	original := probe.BalanceResult{
-		Token:    "CABC123",
-		Symbol:   "USDC",
-		Decimals: 7,
-		Balances: []probe.HolderBalance{
-			{Address: "GABC123", Raw: "1000000", Balance: "0.1"},
-		},
+		Balance: 123456,
+		Asset:   "native",
 	}
 
 	data, err := json.Marshal(original)
 	require.NoError(t, err)
 
 	var decoded probe.BalanceResult
-	require.NoError(t, json.Unmarshal(data, &decoded))
+	err = json.Unmarshal(data, &decoded)
+	require.NoError(t, err)
+
 	assert.Equal(t, original, decoded)
 }
