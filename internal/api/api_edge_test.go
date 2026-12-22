@@ -9,6 +9,7 @@ import (
 	"github.com/soroworks/soroprobe/internal/api"
 )
 
+
 func TestListenAndServeEdgeCases(t *testing.T) {
 	t.Parallel()
 
