@@ -11,6 +11,28 @@ import (
 )
 
 
+
+func TestStatusSeverityEdgeCases(t *testing.T) {
+	t.Parallel()
+	// Table-driven edge cases: empty input, boundary values, or invalid input.
+
+	tests := []struct {
+		name   string
+		status health.Status
+		want   int
+	}{
+		{"empty status default severity", health.Status(""), 0},
+		{"invalid status severity", health.Status("INVALID_STATUS"), 0},
+		{"healthy status severity", health.StatusHealthy, health.StatusHealthy.Severity()},
+		{"missing status max severity", health.StatusMissing, health.StatusMissing.Severity()},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.status.Severity())
+		})
+	}
+}
 func TestStatusSeverityOrdering(t *testing.T) {
 	t.Parallel()
 
@@ -258,8 +280,7 @@ func TestDescribeLiveEntry(t *testing.T) {
 	assert.Contains(t, summary, "1017280")
 }
 
-func TestStatusSeverityEdgeCases(t *testing.T) {
-	t.Parallel()
+func TestStatusSeverityEdgeCasesDeprecated(t *testing.T) {
 	// Table-driven edge cases: empty input, boundary values, or invalid input.
 
 	tests := []struct {

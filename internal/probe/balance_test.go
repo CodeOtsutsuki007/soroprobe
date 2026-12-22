@@ -1,7 +1,6 @@
 package probe_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -83,21 +82,4 @@ func BenchmarkFormatUnits(b *testing.B) {
 	}
 	runtime.KeepAlive(got)
 }
-func TestBalanceResultJSONRoundTrip(t *testing.T) {
-	t.Parallel()
 
-	original := probe.BalanceResult{
-		ContractID: "CDDEJ4X7PZ34C2IMKCDY47WY2U6K7H2XWK674X7Z34C2IMKCDY47WYU6",
-		Balance:    123456789,
-		Asset:      "native",
-	}
-
-	data, err := json.Marshal(original)
-	require.NoError(t, err)
-
-	var decoded probe.BalanceResult
-	err = json.Unmarshal(data, &decoded)
-	require.NoError(t, err)
-
-	assert.Equal(t, original, decoded)
-}
