@@ -1,18 +1,25 @@
 package main
 
 import (
-	"bytes"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/soroworks/soroprobe/internal/stellar/stellartest"
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 )
 
+
+
+func TestExtendLedgersWithoutRentPayerIsRejected(t *testing.T) {
+	_, err := runWithFake(t, stellartest.NewFake(t), "simulate", stellartest.SACContract, "decimals", "--extend-ledgers", "100")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "--extend-ledgers requires --rent-payer")
+}
 // inspectStub serves the recorded ledger entries and the recorded extension
 // simulation, so the CLI can be driven end to end without a network.
 func inspectStub(t *testing.T) *httptest.Server {
@@ -78,6 +85,28 @@ func TestInspectPricesTheExtensionOfEachEntry(t *testing.T) {
 	assert.Contains(t, text, "6128 stroops")
 }
 
+func TestInspectExtendLedgersWithoutRentPayerIsRejected(t *testing.T) {
+	server := inspectStub(t)
+
+	t.Chdir(t.TempDir())
+
+	cmd, _ := newRootCmd()
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{
+		"inspect",
+		"--rpc-url", server.URL,
+		"--source-account", stellartest.SourceAccount,
+		"--extend-ledgers", "1000",
+		stellartest.SACContract,
+	})
+
+	err := cmd.Execute()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "--extend-ledgers requires --rent-payer")
+}
+
 func TestInspectWithoutTheFlagPricesNothing(t *testing.T) {
 	server := inspectStub(t)
 
@@ -97,3 +126,4 @@ func TestInspectWithoutTheFlagPricesNothing(t *testing.T) {
 	require.NoError(t, cmd.Execute())
 	assert.NotContains(t, out.String(), "cost to extend")
 }
+
