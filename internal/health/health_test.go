@@ -11,6 +11,38 @@ import (
 )
 
 
+
+
+
+
+func TestSeverityEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		input   string
+		want    health.Severity
+		wantErr bool
+	}{
+		{"empty input", "", health.Severity(0), true},
+		{"invalid input", "unknown", health.Severity(0), true},
+	}
+
+	for _, tt := range tests {
+		// capture range variable
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			var s health.Severity
+			err := s.UnmarshalText([]byte(tt.input))
+			if tt.wantErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+				assert.Equal(t, tt.want, s)
+			}
+		})
+	}
+}
 func TestStatusSeverityOrdering(t *testing.T) {
 	t.Parallel()
 
@@ -27,7 +59,6 @@ func TestStatusSeverityOrdering(t *testing.T) {
 			"%s should outrank %s", ordered[i], ordered[i-1])
 	}
 }
-
 func ptr(n uint32) *uint32 { return &n }
 
 func TestEvaluateThresholds(t *testing.T) {
@@ -353,32 +384,4 @@ func TestTTLMarshalsAndUnmarshals(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &decoded))
 
 	assert.Equal(t, original, decoded)
-}
-func TestSeverityEdgeCases(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name     string
-		input   string
-		want    health.Severity
-		wantErr bool
-	}{
-		{"empty input", "", health.Severity(0), true},
-		{"invalid input", "unknown", health.Severity(0), true},
-	}
-
-	for _, tt := range tests {
-		// capture range variable
-		tt := tt
-		t.Run(tt.name, func(t *testing.T) {
-			var s health.Severity
-			err := s.UnmarshalText([]byte(tt.input))
-			if tt.wantErr {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-				assert.Equal(t, tt.want, s)
-			}
-		})
-	}
 }
