@@ -164,13 +164,19 @@ in the order given, that succeeds within them. Nothing is submitted.`,
 			res, err := p.Sweep(cmd.Context(), probe.SweepRequest{
 				ContractID: args[0], Function: args[1], Samples: samples, Concurrency: concurrency,
 			})
-			if err != nil {
-				return err
+			// A canceled sweep still returns its finished rows so the operator
+			// keeps the work already done. Render them before returning the
+			// cancellation error.
+			if res != nil {
+				if opts.jsonOut {
+					if renderErr := writeJSON(cmd.OutOrStdout(), res); renderErr != nil {
+						return renderErr
+					}
+				} else if renderErr := renderSweep(cmd.OutOrStdout(), res); renderErr != nil {
+					return renderErr
+				}
 			}
-			if opts.jsonOut {
-				return writeJSON(cmd.OutOrStdout(), res)
-			}
-			return renderSweep(cmd.OutOrStdout(), res)
+			return err
 		},
 	}
 	cmd.Flags().StringVar(&argsFile, "args-file", "", `JSON file of argument samples ("-" for stdin)`)
@@ -184,6 +190,8 @@ func sweepSamples(cmd *cobra.Command, argsFile string, templates []string, sizes
 	switch {
 	case argsFile != "" && len(templates) > 0:
 		return nil, fmt.Errorf("give --args-file or --template, not both")
+	case argsFile != "" && sizes != "":
+		return nil, fmt.Errorf("give --args-file or --sizes, not both")
 	case argsFile != "":
 		var raw []byte
 		var err error

@@ -510,7 +510,7 @@
             "name": "start_ledger",
             "in": "query",
             "required": false,
-            "description": "First ledger to include in the query window",
+            "description": "First ledger to include in the query window (mutually exclusive with cursor)",
             "schema": {
               "type": "integer",
               "minimum": 1
@@ -520,7 +520,7 @@
             "name": "cursor",
             "in": "query",
             "required": false,
-            "description": "Pagination cursor from a previous response",
+            "description": "Pagination cursor from a previous response (mutually exclusive with start_ledger)",
             "schema": {
               "type": "string"
             }

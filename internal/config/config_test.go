@@ -623,6 +623,24 @@ func TestValidate(t *testing.T) {
 			c.SoroVaultURL = "http://localhost:8080"
 			c.ABIFile = "abi.json"
 		}, "giving both --abi-file and --sorovault-url is an error"},
+		{"cors origin without scheme", func(c *config.Config) {
+			c.CORSOrigins = []string{"example.com"}
+		}, "must start with http:// or https://"},
+		{"cors origin with trailing slash", func(c *config.Config) {
+			c.CORSOrigins = []string{"https://example.com/"}
+		}, "must be scheme://host"},
+		{"cors origin with a path", func(c *config.Config) {
+			c.CORSOrigins = []string{"https://example.com/app"}
+		}, "must be scheme://host"},
+		{"cors origin with a query string", func(c *config.Config) {
+			c.CORSOrigins = []string{"https://example.com?x=1"}
+		}, "must be scheme://host"},
+		{"cors origin with credentials", func(c *config.Config) {
+			c.CORSOrigins = []string{"https://user:pass@example.com"}
+		}, "must be scheme://host"},
+		{"cors origin not a URL at all", func(c *config.Config) {
+			c.CORSOrigins = []string{"   "}
+		}, "must start with http:// or https://"},
 	}
 
 	for _, tt := range tests {
@@ -644,6 +662,12 @@ func TestValidateAcceptsALongEnoughAPIToken(t *testing.T) {
 
 	cfg.APIToken = ""
 	assert.NoError(t, cfg.Validate(), "no token configured keeps the API open, which is valid")
+}
+
+func TestValidateAcceptsWellFormedCORSOrigins(t *testing.T) {
+	cfg := config.Default()
+	cfg.CORSOrigins = []string{"https://dashboard.example", "http://localhost:3000"}
+	assert.NoError(t, cfg.Validate())
 }
 
 func TestValidateAllowsEqualThresholds(t *testing.T) {
@@ -852,4 +876,34 @@ func TestConfigMarshalsAndUnmarshals(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &decoded))
 
 	assert.Equal(t, original, decoded)
+}
+
+func TestLoadEdgeCases(t *testing.T) {
+	t.Run("empty file gives defaults", func(t *testing.T) {
+		cfg, err := config.Load(writeConfig(t, ""))
+		require.NoError(t, err)
+		assert.Equal(t, config.Default(), cfg)
+	})
+
+	t.Run("whitespace-only file gives defaults", func(t *testing.T) {
+		cfg, err := config.Load(writeConfig(t, "   \n\t  "))
+		require.NoError(t, err)
+		assert.Equal(t, config.Default(), cfg)
+	})
+
+	t.Run("empty JSON object gives defaults", func(t *testing.T) {
+		cfg, err := config.Load(writeConfig(t, `{}`))
+		require.NoError(t, err)
+		assert.Equal(t, config.Default(), cfg)
+	})
+
+	t.Run("truncated JSON is rejected", func(t *testing.T) {
+		_, err := config.Load(writeConfig(t, `{"rpc_url": "https://rpc.example.com"`))
+		require.Error(t, err)
+	})
+
+	t.Run("wrong field type is rejected", func(t *testing.T) {
+		_, err := config.Load(writeConfig(t, `{"timeout": 5}`))
+		require.Error(t, err)
+	})
 }

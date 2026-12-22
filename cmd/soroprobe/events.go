@@ -46,9 +46,6 @@ the RPC endpoint's retention window, the retention window is explained.`,
 				Cursor:      cursor,
 			})
 			if err != nil {
-				if startLedger > 0 && strings.Contains(strings.ToLower(err.Error()), "startledger") {
-					return fmt.Errorf("%w (start ledger %d is outside RPC retention window)", err, startLedger)
-				}
 				return err
 			}
 

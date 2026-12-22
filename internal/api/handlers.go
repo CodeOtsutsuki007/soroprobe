@@ -69,16 +69,38 @@ func (s *Server) cachedReadiness() (error, bool) {
 }
 
 // writeReadiness renders a readiness result: 200 when the RPC endpoint is
-// ready, 503 with the probe's own reason otherwise.
+// ready, 503 otherwise. The reason is a fixed, classified string rather than
+// err.Error(): the underlying error can carry the RPC URL (with any API key
+// embedded in it) or the two network passphrases being compared, and neither
+// belongs in an unauthenticated HTTP response nor, since both are read from
+// this same error value with no way to split one from the other, in a log
+// line either. The classification itself is logged in its place.
 func (s *Server) writeReadiness(w http.ResponseWriter, err error) {
 	if err == nil {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
 		return
 	}
+	reason := readinessReason(err)
+	s.log.Warn("readiness check failed", "reason", reason)
 	writeJSON(w, http.StatusServiceUnavailable, map[string]string{
 		"status": "unready",
-		"reason": err.Error(),
+		"reason": reason,
 	})
+}
+
+// readinessReason maps a Ready error to a fixed, safe-to-expose reason. It
+// never returns the error's own text, which may carry an RPC URL or API key.
+func readinessReason(err error) string {
+	switch {
+	case errors.Is(err, probe.ErrRPCUnhealthy):
+		return "rpc unhealthy"
+	case errors.Is(err, probe.ErrWrongNetwork):
+		return "wrong network"
+	case errors.Is(err, probe.ErrRPCUnreachable):
+		return "rpc unreachable"
+	default:
+		return "not ready"
+	}
 }
 
 // simulateBody is the POST /v1/simulate payload.
@@ -364,7 +386,9 @@ func statusForError(err error) int {
 	case errors.Is(err, abi.ErrNoSuchFunction),
 		errors.Is(err, probe.ErrInvalidBatch),
 		errors.Is(err, abi.ErrArgumentCount),
-		errors.Is(err, probe.ErrBaselineMismatch):
+		errors.Is(err, probe.ErrBaselineMismatch),
+		errors.Is(err, probe.ErrEventsOptionsConflict),
+		errors.Is(err, probe.ErrStartLedgerOutOfRetention):
 		return http.StatusBadRequest
 	case strings.Contains(msg, "invalid contract id"),
 		strings.Contains(msg, "argument "),
