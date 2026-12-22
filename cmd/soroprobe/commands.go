@@ -190,6 +190,10 @@ building one. It must hold a single InvokeHostFunction operation.
 				decimalsPtr = &decimals
 			}
 
+			if cmd.Flags().Changed("extend-ledgers") && !cmd.Flags().Changed("rent-payer") {
+				return fmt.Errorf("--extend-ledgers requires --rent-payer")
+			}
+
 			result, err := p.Simulate(cmd.Context(), probe.SimulateRequest{
 				ContractID:         args[0],
 				Function:           args[1],
@@ -583,6 +587,12 @@ instead of hiding in the log. --json and --quiet suppress them.`,
 			}
 			if adminFn != "" && adminKey != "" {
 				return fmt.Errorf("give --admin-fn or --admin-key, not both")
+			}
+			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
+				return fmt.Errorf("--extend-ledgers requires --rent-payer")
+			}
+			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
+				return fmt.Errorf("--extend-ledgers requires --rent-payer")
 			}
 			if file != "" && (adminFn != "" || adminKey != "" || upgradeability || rentPayer != "") {
 				return fmt.Errorf("--admin-fn, --admin-key, --upgradeability and --rent-payer apply to a single contract, not --file")
