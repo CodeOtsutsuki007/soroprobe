@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"os"
 	"path/filepath"
@@ -80,9 +81,9 @@ Nothing is submitted and no signing takes place.
 envelope as given, decoding the invocation and any sub-invocations with the
 target contract's interface when available.
 
---file reads named calls from a JSON file ("-" for stdin). Each call contains
-name, contract_id, function and optional args. Calls run sequentially and
-individual errors do not stop later calls.
+--file reads named calls from a JSON or YAML file ("-" for stdin). Each call
+contains name, contract_id, function and optional args. Calls run sequentially
+and individual errors do not stop later calls.
 
 --baseline compares the cost against a saved report — a previous --json
 output — and prints each figure with its change in absolute and percentage
@@ -117,6 +118,15 @@ building one. It must hold a single InvokeHostFunction operation.
 
 ` + argHelp,
 		Args: func(cmd *cobra.Command, args []string) error {
+			if repeat < 1 {
+				return fmt.Errorf("--repeat must be at least 1, got %d", repeat)
+			}
+			if decimals < 0 {
+				return fmt.Errorf("--decimals must be non-negative, got %d", decimals)
+			}
+			if err := validateHeadroom(headroom); err != nil {
+				return err
+			}
 			if envelope != "" || envelopeFile != "" {
 				if envelope != "" && envelopeFile != "" {
 					return fmt.Errorf("give --envelope or --envelope-file, not both")
@@ -126,6 +136,11 @@ building one. It must hold a single InvokeHostFunction operation.
 				}
 				if baselinePath != "" || maxIncrease != "" || repeat > 1 || maxSpread != "" || compareWith != "" {
 					return fmt.Errorf("--envelope cannot be combined with --baseline, --max-increase, --repeat, --max-spread or --compare")
+				}
+				for _, name := range []string{"source", "headroom", "decimals"} {
+					if cmd.Flags().Changed(name) {
+						return fmt.Errorf("--%s has no effect on an envelope simulation, so it cannot be combined with --envelope or --envelope-file", name)
+					}
 				}
 				return nil
 			}
@@ -184,9 +199,6 @@ building one. It must hold a single InvokeHostFunction operation.
 
 			var decimalsPtr *int
 			if cmd.Flags().Changed("decimals") {
-				if decimals < 0 {
-					return fmt.Errorf("--decimals must be non-negative")
-				}
 				decimalsPtr = &decimals
 			}
 
@@ -257,7 +269,7 @@ building one. It must hold a single InvokeHostFunction operation.
 	}
 
 	cmd.Flags().StringVar(&reportPath, "report", "", "write the JSON result to this file while printing text as usual")
-	cmd.Flags().StringVarP(&file, "file", "f", "", `run calls listed in a JSON file ("-" for stdin)`)
+	cmd.Flags().StringVarP(&file, "file", "f", "", `run calls listed in a JSON or YAML file ("-" for stdin)`)
 	cmd.Flags().StringVar(&baselinePath, "baseline", "", "compare the cost against a saved simulation report (a previous --json output)")
 	cmd.Flags().StringVar(&maxIncrease, "max-increase", "", `fail when a cost figure grows by more than this percentage (e.g. "10%")`)
 	cmd.Flags().IntVar(&repeat, "repeat", 1, "simulate the call this many times and report the spread between runs")
@@ -311,6 +323,9 @@ func parseMaxIncrease(s string, hasBaseline bool) (*float64, error) {
 	if err != nil {
 		return nil, fmt.Errorf("expected a percentage, got %q", s)
 	}
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return nil, fmt.Errorf("expected a finite percentage, got %q", s)
+	}
 	if value < 0 {
 		return nil, fmt.Errorf("a percentage cannot be negative, got %q", s)
 	}
@@ -320,6 +335,19 @@ func parseMaxIncrease(s string, hasBaseline bool) (*float64, error) {
 // formatPercent renders a percentage threshold.
 func formatPercent(v float64) string {
 	return fmt.Sprintf("%g%%", v)
+}
+
+// validateHeadroom rejects a headroom percentage that is negative or not
+// finite. Either would otherwise silently fall back to the default, or make
+// every comparison false, disabling the warning it configures.
+func validateHeadroom(v float64) error {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return fmt.Errorf("--headroom must be a finite percentage, got %v", v)
+	}
+	if v < 0 {
+		return fmt.Errorf("--headroom cannot be negative, got %v", v)
+	}
+	return nil
 }
 
 // parseMaxSpread parses the --max-spread threshold.
@@ -340,6 +368,9 @@ func parseMaxSpread(s string, repeat int) (*float64, error) {
 	value, err := strconv.ParseFloat(trimmed, 64)
 	if err != nil {
 		return nil, fmt.Errorf("expected a percentage, got %q", s)
+	}
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return nil, fmt.Errorf("expected a finite percentage, got %q", s)
 	}
 	if value < 0 {
 		return nil, fmt.Errorf("a percentage cannot be negative, got %q", s)
@@ -508,7 +539,7 @@ about 30 days) and compares it with the payer's spendable balance after
 reserves, warning when it is thin and failing when it falls short. The
 calculation is printed. These three apply to the single-contract form.
 
---file runs many checks at once, from a JSON file ("-" for stdin):
+--file runs many checks at once, from a JSON or YAML file ("-" for stdin):
 
   {"checks": [
     {"name": "token", "contract_id": "C...", "function": "decimals"},
@@ -539,11 +570,13 @@ artifact. The file is written even when the check fails.
 --quiet prints no report at all: success and check failure are told apart by
 the exit code alone. Errors that make SoroProbe itself fail (exit 2) still
 reach stderr, which is the point — redirecting stdout is what used to hide
-them. --quiet cannot be combined with --json or --report.
+them. --quiet cannot be combined with --json, --format json, --format markdown
+or --report.
 
-Inside GitHub Actions (GITHUB_ACTIONS is set) each failed or warned step also
+Inside GitHub Actions (GITHUB_ACTIONS=true) each failed or warned step also
 prints an ::error:: or ::warning:: line, which surfaces on the run summary
-instead of hiding in the log. --json and --quiet suppress them.`,
+instead of hiding in the log. --json, --format json, --format markdown and
+--quiet suppress them.`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if fromSoroForge != "" {
 				if len(args) > 0 {
@@ -569,7 +602,16 @@ instead of hiding in the log. --json and --quiet suppress them.`,
 			return cobra.ExactArgs(1)(cmd, args)
 		},
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
-			if err := checkQuietConflicts(quiet, opts.jsonOut, reportPath); err != nil {
+			if concurrency < 1 {
+				return fmt.Errorf("--concurrency must be at least 1, got %d", concurrency)
+			}
+			if checkTimeout < 0 {
+				return fmt.Errorf("--check-timeout must not be negative, got %s", checkTimeout)
+			}
+			if err := validateHeadroom(checkHeadroom); err != nil {
+				return err
+			}
+			if err := checkQuietConflicts(quiet, opts.jsonOut, format, reportPath); err != nil {
 				return err
 			}
 			if standard != "" {
@@ -584,7 +626,7 @@ instead of hiding in the log. --json and --quiet suppress them.`,
 			if adminFn != "" && adminKey != "" {
 				return fmt.Errorf("give --admin-fn or --admin-key, not both")
 			}
-			if extendLedgers > 0 && rentPayer == "" {
+			if cmd.Flags().Changed("extend-ledgers") && rentPayer == "" {
 				return fmt.Errorf("--extend-ledgers requires --rent-payer")
 			}
 			if file != "" && (adminFn != "" || adminKey != "" || upgradeability || rentPayer != "") {
@@ -691,7 +733,7 @@ instead of hiding in the log. --json and --quiet suppress them.`,
 	cmd.Flags().StringArrayVar(&dataKeys, "key", nil, "a contract data key to include in the TTL check (repeatable)")
 	cmd.Flags().StringVar(&keyFile, "key-file", "", "a file listing data keys for the TTL check, one spec per line (blank lines and # comments ignored)")
 	cmd.Flags().StringVar(&durability, "durability", "persistent", "durability for --key lookups: persistent or temporary")
-	cmd.Flags().StringVarP(&file, "file", "f", "", `run every check listed in this JSON file ("-" for stdin)`)
+	cmd.Flags().StringVarP(&file, "file", "f", "", `run every check listed in this JSON or YAML file ("-" for stdin)`)
 	cmd.Flags().StringVar(&fromSoroForge, "from-soroforge", "",
 		"fetch the contracts a SoroForge API tracks and check each (URL, e.g. http://localhost:8080)")
 	cmd.Flags().StringVar(&soroforgeToken, "soroforge-token", "",
@@ -812,14 +854,18 @@ func emitSingleCheckOutput(cmd *cobra.Command, result *probe.CheckResult, quiet 
 
 // checkQuietConflicts rejects flag combinations that contradict each other,
 // rather than silently letting one win. Exit-2 errors are printed by main, so
-// --quiet cannot swallow them.
-func checkQuietConflicts(quiet, jsonOut bool, reportPath string) error {
+// --quiet cannot swallow them. format is the --format flag's value, so
+// --format json and --json are both caught: either one asks for a machine
+// document that --quiet would suppress.
+func checkQuietConflicts(quiet, jsonOut bool, format, reportPath string) error {
 	if !quiet {
 		return nil
 	}
 	switch {
 	case jsonOut:
 		return fmt.Errorf("--quiet prints no report, so it cannot be combined with --json")
+	case format == "json" || format == "markdown":
+		return fmt.Errorf("--quiet prints no report, so it cannot be combined with --format %s", format)
 	case reportPath != "":
 		return fmt.Errorf("--report writes a JSON file while printing text as usual, so it cannot be combined with --quiet")
 	}
@@ -843,31 +889,59 @@ func applyDefaultTimeout(req *probe.BatchRequest, d time.Duration) {
 // readBatch parses a check file. Unknown fields are rejected, so a typo such
 // as "fn" for "function" fails loudly instead of silently skipping a probe.
 func readBatch(stdin io.Reader, path string) (probe.BatchRequest, error) {
+	var req probe.BatchRequest
+	if err := decodeBatchFile(stdin, path, &req); err != nil {
+		return probe.BatchRequest{}, fmt.Errorf("read check file %s: %w", path, err)
+	}
+	return req, nil
+}
+
+// decodeBatchFile decodes the one JSON or YAML document a batch file holds,
+// choosing the parser from the file extension, and then requires EOF. A second
+// document or stray trailing bytes would otherwise be ignored in silence, so
+// the operator would never learn that half of the file did nothing.
+func decodeBatchFile(stdin io.Reader, path string, v any) error {
 	r := stdin
 	if path != "-" {
 		f, err := os.Open(path) //nolint:gosec // --file is an operator-supplied path; reading it is the feature.
 		if err != nil {
-			return probe.BatchRequest{}, err
+			return err
 		}
 		defer func() { _ = f.Close() }()
 		r = f
 	}
 
-	var req probe.BatchRequest
-	var err error
-	if ext := strings.ToLower(filepath.Ext(path)); ext == ".yaml" || ext == ".yml" {
+	ext := strings.ToLower(filepath.Ext(path))
+	if ext == ".yaml" || ext == ".yml" {
 		dec := yaml.NewDecoder(r)
 		dec.KnownFields(true)
-		err = dec.Decode(&req)
-	} else {
-		dec := json.NewDecoder(r)
-		dec.DisallowUnknownFields()
-		err = dec.Decode(&req)
+		if err := dec.Decode(v); err != nil {
+			return err
+		}
+		var extra any
+		switch err := dec.Decode(&extra); {
+		case errors.Is(err, io.EOF):
+			return nil
+		case err != nil:
+			return fmt.Errorf("trailing data after the first document: %w", err)
+		default:
+			return errors.New("trailing data after the first document: a second YAML document follows")
+		}
 	}
-	if err != nil {
-		return probe.BatchRequest{}, fmt.Errorf("read check file %s: %w", path, err)
+
+	dec := json.NewDecoder(r)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		return err
 	}
-	return req, nil
+	switch err := dec.Decode(new(json.RawMessage)); {
+	case errors.Is(err, io.EOF):
+		return nil
+	case err != nil:
+		return fmt.Errorf("trailing data after the first document: %w", err)
+	default:
+		return errors.New("trailing data after the first document: a second JSON value follows")
+	}
 }
 
 func runSimulateFile(cmd *cobra.Command, opts *options, path string, report *reportFile) error {
@@ -904,32 +978,22 @@ func runSimulateFile(cmd *cobra.Command, opts *options, path string, report *rep
 	return nil
 }
 
+// readSimulateBatch parses a simulation file. It accepts the same JSON and
+// YAML forms as a check file, chosen by extension.
 func readSimulateBatch(stdin io.Reader, path string) (probe.SimulateBatchRequest, error) {
-	r := stdin
-	if path != "-" {
-		f, err := os.Open(path) //nolint:gosec // --file is an operator-supplied path; reading it is the feature.
-		if err != nil {
-			return probe.SimulateBatchRequest{}, err
-		}
-		defer func() { _ = f.Close() }()
-		r = f
-	}
-
 	var req probe.SimulateBatchRequest
-	dec := json.NewDecoder(r)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&req); err != nil {
+	if err := decodeBatchFile(stdin, path, &req); err != nil {
 		return probe.SimulateBatchRequest{}, fmt.Errorf("read simulation file %s: %w", path, err)
 	}
 	return req, nil
 }
 
-// inGitHubActions reports whether GitHub Actions sets the marker variable.
-// Only its presence matters: a step may set GITHUB_ACTIONS=false and still
-// expect workflow commands to work.
+// inGitHubActions reports whether GitHub Actions annotations should be
+// emitted. Only the value "true", in any case, counts: an unset or empty
+// variable means the step is not running in Actions, and GITHUB_ACTIONS=false
+// is an explicit opt-out, so neither gets workflow commands.
 func inGitHubActions() bool {
-	_, ok := os.LookupEnv(annotationEnv)
-	return ok
+	return strings.EqualFold(os.Getenv(annotationEnv), "true")
 }
 
 func newServeCmd(opts *options) *cobra.Command {
@@ -947,8 +1011,9 @@ services. The API is read-only, exactly like the CLI.
 
 The API is unauthenticated by default, which is fine on a private network. Set
 API_TOKEN (or --api-token) to require "Authorization: Bearer <token>" on every
-/v1 route; /healthz stays open so a liveness probe needs no credential. A
-token shorter than 16 characters is rejected at startup.`,
+/v1 route. /healthz, /readyz and /openapi.json stay open, so liveness and
+readiness probes need no credential and the API description stays readable.
+A token shorter than 16 characters is rejected at startup.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if addr != "" {

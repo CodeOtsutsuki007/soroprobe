@@ -4,43 +4,25 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
 	"github.com/soroworks/soroprobe/internal/health"
 )
 
-func TestSeverityEdgeCases(t *testing.T) {
-	t.Parallel()
-
+func TestStatusSeverityEdgeCases(t *testing.T) {
 	tests := []struct {
 		name   string
-		input     string
-		wantValid bool
+		status health.Status
+		want   int
 	}{
-		{
-			name:      "empty severity",
-			input:     "",
-			wantValid: false,
-		},
-		{
-			name:      "invalid severity",
-			input:     "UNKNOWN",
-			wantValid: false,
-		},
+		{name: "empty status is the unknown fallback", status: health.Status(""), want: 6},
+		{name: "unrecognized status is the unknown fallback", status: health.Status("bogus"), want: 6},
+		{name: "status is case sensitive", status: health.Status("Healthy"), want: 6},
+		{name: "lowest severity", status: health.StatusHealthy, want: 0},
+		{name: "highest known severity", status: health.StatusMissing, want: 5},
 	}
-
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			status := health.Status(tt.input)
-			valid := status == health.StatusHealthy || status == health.StatusWarning || status == health.StatusCritical
-			err := error(nil)
-			if !valid && tt.input != "" { err = assert.AnError }
-			if tt.input == "" { err = assert.AnError }
-			if tt.wantValid {
-				assert.NoError(t, err)
-			} else {
-				assert.Error(t, err)
-			}
+			assert.Equal(t, tt.want, tt.status.Severity())
 		})
 	}
 }
